@@ -1,6 +1,7 @@
 package personnel;
 
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.SortedSet;
 import java.util.TreeSet;
@@ -32,6 +33,7 @@ public class Ligue implements Serializable, Comparable<Ligue>
 		this(gestionPersonnel, -1, nom);
 		this.id = gestionPersonnel.insert(this); 
 	}
+	
 
 	Ligue(GestionPersonnel gestionPersonnel, int id, String nom)
 	{
@@ -55,11 +57,17 @@ public class Ligue implements Serializable, Comparable<Ligue>
 	/**
 	 * Change le nom.
 	 * @param nom le nouveau nom de la ligue.
+	 * @throws SauvegardeImpossible 
 	 */
 
-	public void setNom(String nom)
+	public void setNom(String nom) 
 	{
 		this.nom = nom;
+		try {
+			this.id = gestionPersonnel.update(this);
+		} catch (SauvegardeImpossible e) {
+			e.printStackTrace();
+		}
 	}
 
 	/**
@@ -67,10 +75,13 @@ public class Ligue implements Serializable, Comparable<Ligue>
 	 * @return l'administrateur de la ligue.
 	 */
 	
-	public Employe getAdministrateur()
-	{
-		return administrateur;
-	}
+
+public Employe getAdministrateur() {
+    if (administrateur == null) {
+        return gestionPersonnel.getRoot(); // Retourne le root si aucun administrateur n'est défini
+    }
+    return administrateur; // Retourne l'administrateur actuel
+}
 
 	/**
 	 * Fait de administrateur l'administrateur de la ligue.
@@ -79,20 +90,22 @@ public class Ligue implements Serializable, Comparable<Ligue>
 	 * administrateur.
 	 * @param administrateur le nouvel administrateur de la ligue.
 	 */
-	
-	public void setAdministrateur(Employe administrateur)
-	{
-		Employe root = gestionPersonnel.getRoot();
-		if (administrateur != root && administrateur.getLigue() != this)
-			throw new DroitsInsuffisants();
-		this.administrateur = administrateur;
-	}
+
+public void setAdministrateur(Employe administrateur) throws SauvegardeImpossible {
+    Employe root = gestionPersonnel.getRoot();
+    if (administrateur != root && administrateur.getLigue() != this) {
+        throw new DroitsInsuffisants();
+    }
+    this.administrateur = administrateur;
+    gestionPersonnel.setAdmin(administrateur);
+}
+
 
 	/**
 	 * Retourne les employés de la ligue.
 	 * @return les employés de la ligue dans l'ordre alphabétique.
 	 */
-	
+
 	public SortedSet<Employe> getEmployes()
 	{
 		return Collections.unmodifiableSortedSet(employes);
@@ -106,28 +119,51 @@ public class Ligue implements Serializable, Comparable<Ligue>
 	 * @param mail l'adresse mail de l'employé.
 	 * @param password le password de l'employé.
 	 * @return l'employé créé. 
+	 * @throws datesInvalides 
+	 * @throws SauvegardeImpossible 
 	 */
 
-	public Employe addEmploye(String nom, String prenom, String mail, String password)
-	{
-		Employe employe = new Employe(this.gestionPersonnel, this, nom, prenom, mail, password);
-		employes.add(employe);
-		return employe;
-	}
+
+public Employe addEmploye(String nom, String prenom, String mail, String password, LocalDate dateArriver, LocalDate dateDepart) throws SauvegardeImpossible {
+    Employe employe = new Employe(this.gestionPersonnel, this, nom, prenom, mail, password, dateArriver, dateDepart);
+    this.employes.add(employe); // Ajout de l'employé à la liste des employés
+    return employe;
+}
+
+public Employe addEmploye(int id, String nom, String prenom, String mail, String password, LocalDate dateArriver, LocalDate dateDepart) {
+    Employe employe = new Employe(this.gestionPersonnel, this, id, nom, prenom, mail, password, dateArriver, dateDepart);
+    this.employes.add(employe); // Ajout de l'employé à la liste des employés
+    return employe;
+}
+
 	
-	void remove(Employe employe)
+	public void remove(Employe employe) throws datesInvalides, SauvegardeImpossible
 	{
+		
+		GestionPersonnel.delete(employe);
 		employes.remove(employe);
+		employe.setDepart(LocalDate.now());
+		
 	}
-	
+
+	public void addEmploye(Employe employe)  throws datesInvalides, SauvegardeImpossible{
+        employes.add(employe);
+    }
+	public void addEmploye(int id,Employe employe) {
+        employes.add(employe);
+        
+    }
 	/**
 	 * Supprime la ligue, entraîne la suppression de tous les employés
 	 * de la ligue.
+	 * @throws SauvegardeImpossible 
 	 */
 	
-	public void remove()
+	public void remove() throws SauvegardeImpossible
 	{
-		gestionPersonnel.remove(this);
+		
+		gestionPersonnel.delete(this);
+		
 	}
 	
 
@@ -142,4 +178,11 @@ public class Ligue implements Serializable, Comparable<Ligue>
 	{
 		return nom;
 	}
+	
+	public int getId() {
+		return id;
+	}
+
+	
+	
 }

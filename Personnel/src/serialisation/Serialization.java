@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 
+import personnel.Employe;
 import personnel.GestionPersonnel;
 import personnel.Ligue;
 import personnel.SauvegardeImpossible;
@@ -50,4 +51,35 @@ public class Serialization implements personnel.Passerelle
 	{
 		return -1;
 	}
+	
+	@Override
+	public int insert(Employe employe) throws SauvegardeImpossible
+	{
+		return -1;
+	}
+	
+	@Override
+	public int update(Employe employe) throws SauvegardeImpossible {
+		return -1;
+	}
+	
+	@Override
+	public int update(Ligue ligue) throws SauvegardeImpossible {
+		return -1;
+	}
+	@Override
+	public int delete(Ligue ligue) throws SauvegardeImpossible {
+		return -1;
+	}
+	@Override
+	public int delete(Employe employe) throws SauvegardeImpossible {
+		return -1;
+	}
+	@Override
+	public int setAdmin(Employe employe) throws SauvegardeImpossible {
+		return -1;
+	}
+	
+	
+	
 }
