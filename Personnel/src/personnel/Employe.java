@@ -1,6 +1,7 @@
 package personnel;
 
 import java.io.Serializable;
+import java.time.LocalDate;
 
 /**
  * Employé d'une ligue hébergée par la M2L. Certains peuvent 
@@ -15,15 +16,29 @@ public class Employe implements Serializable, Comparable<Employe>
 	private static final long serialVersionUID = 4795721718037994734L;
 	private String nom, prenom, password, mail;
 	private Ligue ligue;
+	private int id = -1;
+	private LocalDate arrive, depart;
 	private GestionPersonnel gestionPersonnel;
-	
-	Employe(GestionPersonnel gestionPersonnel, Ligue ligue, String nom, String prenom, String mail, String password)
+	private InvalideDate arr;
+	private InvalideDate dep;
+
+
+	Employe(GestionPersonnel gestionPersonnel,Ligue ligue, String nom, String prenom, String mail, String password, LocalDate arrive, LocalDate depart) throws SauvegardeImpossible
 	{
+		this(gestionPersonnel, -1, ligue, nom, prenom, mail, password, arrive, depart);
+		this.id = gestionPersonnel.insert(this);
+	}
+	
+	Employe(GestionPersonnel gestionPersonnel, int id,Ligue ligue, String nom, String prenom, String mail, String password, LocalDate arrive, LocalDate depart)
+	{
+		this.id = id;
 		this.gestionPersonnel = gestionPersonnel;
 		this.nom = nom;
 		this.prenom = prenom;
 		this.password = password;
 		this.mail = mail;
+		this.arrive = arrive;
+		this.depart = depart;
 		this.ligue = ligue;
 	}
 	
@@ -49,6 +64,26 @@ public class Employe implements Serializable, Comparable<Employe>
 	public boolean estRoot()
 	{
 		return gestionPersonnel.getRoot() == this;
+	}
+	
+	/**
+	 * Retourne l'id de l'employé.
+	 * @return l'id de l'employé. 
+	 */
+	
+	public int getId()
+	{
+		return id;
+	}
+
+	/**
+	* modifie l'id de l'employé.
+	 * @return l'id de l'employé.
+	 */
+	
+	public void setId(int id)
+	{
+		this.id = id;
 	}
 	
 	/**
@@ -133,6 +168,12 @@ public class Employe implements Serializable, Comparable<Employe>
 	{
 		this.password= password;
 	}
+	
+	public String getPassword()
+	{
+		return password;
+	}
+
 
 	/**
 	 * Retourne la ligue à laquelle l'employé est affecté.
@@ -161,6 +202,74 @@ public class Employe implements Serializable, Comparable<Employe>
 		else
 			throw new ImpossibleDeSupprimerRoot();
 	}
+	
+	/*
+	 * Retourne la date d'arrivée de employé.
+	 * @return la date d'arrivée de employé.
+	 * 
+	 * */
+	
+	public LocalDate getarrive()
+	{
+		return arrive;
+	}
+	
+	/**
+	 * Change la date d'arrivée de l'employé.
+	 * @param la date d'arrivée de l'employé. 
+	 */
+	
+	public void setarrive(LocalDate arrive) throws InvalideDate {
+		try {
+			if(this.depart != null) {
+				if(this.depart.isAfter(arrive)) {
+					this.arrive = arrive;
+				}else {
+					throw new InvalideDate(arr);
+				}
+			}else {
+				this.arrive = arrive;
+			}
+		}catch(InvalideDate arr) {
+			throw new InvalideDate(arr);
+		}
+		
+		
+	}
+	
+	/*
+	 * Retourne la date de départ de employé.
+	 * @return la date de départ de employé.
+	 * 
+	 * */
+	
+	public LocalDate getdepart()
+	{
+		return depart;
+	}
+	
+	/**
+	 * Change la date départ de l'employé.
+	 * @param la date départ de l'employé. 
+	 */
+	
+	public void setdepart(LocalDate depart) throws InvalideDate{
+		try {
+				if(this.arrive.isBefore(depart)) {
+					this.depart = depart;
+				}else {
+					throw new InvalideDate(dep);
+				}
+		}catch(InvalideDate dep) {
+			throw new InvalideDate(dep);
+		}
+			
+		
+		
+	}	
+	
+
+	
 
 	@Override
 	public int compareTo(Employe autre)
@@ -174,11 +283,18 @@ public class Employe implements Serializable, Comparable<Employe>
 	@Override
 	public String toString()
 	{
-		String res = nom + " " + prenom + " " + mail + " (";
+		String res = nom + " " + prenom + " " + mail + " "+ arrive;
+		if(depart != null) {
+			res += " " + depart;
+		}
+		res += " (";
 		if (estRoot())
 			res += "super-utilisateur";
+		else if (estAdmin(ligue))
+			res += "Administrateur";
 		else
 			res += ligue.toString();
 		return res + ")";
 	}
+
 }

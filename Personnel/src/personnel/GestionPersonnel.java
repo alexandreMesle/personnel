@@ -20,9 +20,9 @@ public class GestionPersonnel implements Serializable
 	private static final long serialVersionUID = -105283113987886425L;
 	private static GestionPersonnel gestionPersonnel = null;
 	private SortedSet<Ligue> ligues;
-	private Employe root = new Employe(this, null, "root", "", "", "toor");
+	private Employe root = addRoot("root","toor");
 	public final static int SERIALIZATION = 1, JDBC = 2, 
-			TYPE_PASSERELLE = SERIALIZATION;  
+			TYPE_PASSERELLE = JDBC;  
 	private static Passerelle passerelle = TYPE_PASSERELLE == JDBC ? new jdbc.JDBC() : new serialisation.Serialization();	
 	
 	/**
@@ -30,6 +30,30 @@ public class GestionPersonnel implements Serializable
 	 * Crée cet objet s'il n'existe déjà.
 	 * @return l'unique objet de type {@link GestionPersonnel}.
 	 */
+	public Employe addRoot(String nom, String password) {
+	    // Vérifier si un root existe déjà en base de données
+	    this.root = getRoot(); // Assurez-vous que getRoot() récupère depuis la BDD
+
+	    if (this.root != null) {
+	        System.out.println("Un root existe déjà !");
+	        return this.root; // Retourne le root existant sans créer un nouveau
+	    }
+
+	    // Si aucun root trouvé, on en crée un nouveau
+	    Employe root = new Employe(this, 0, null, nom, "", "", password, null, null);
+	    
+	    try {
+	        passerelle.insert(root); // Insérer dans la base de données
+	    } catch (SauvegardeImpossible e) {
+	        e.printStackTrace();
+	        return null; // Si l'insertion échoue, on retourne null
+	    }
+	    
+	    // Affecter et retourner le nouveau root
+	    this.root = root;
+	    return root;
+	}
+
 	
 	public static GestionPersonnel getGestionPersonnel()
 	{
@@ -103,6 +127,10 @@ public class GestionPersonnel implements Serializable
 	{
 		return passerelle.insert(ligue);
 	}
+	int insert(Employe employe) throws SauvegardeImpossible
+	{
+		return passerelle.insert(employe);
+	}
 
 	/**
 	 * Retourne le root (super-utilisateur).
@@ -113,4 +141,6 @@ public class GestionPersonnel implements Serializable
 	{
 		return root;
 	}
+	
+	
 }

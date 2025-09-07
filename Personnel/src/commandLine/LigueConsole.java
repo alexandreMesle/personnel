@@ -2,6 +2,7 @@ package commandLine;
 
 import static commandLineMenus.rendering.examples.util.InOut.getString;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 
 import commandLineMenus.List;
@@ -91,7 +92,6 @@ public class LigueConsole
 				(element) -> editerLigue(element)
 				);
 	}
-	
 	private Option ajouterEmploye(final Ligue ligue)
 	{
 		return new Option("ajouter un employé", "a",
@@ -99,21 +99,25 @@ public class LigueConsole
 				{
 					ligue.addEmploye(getString("nom : "), 
 						getString("prenom : "), getString("mail : "), 
-						getString("password : "));
+						getString("password : "), LocalDate.of(Integer.parseInt(getString("L'année:")),Integer.parseInt(getString("Le mois:")),Integer.parseInt(getString("Le jours:"))),LocalDate.of(Integer.parseInt(getString("L'année:")),Integer.parseInt(getString("Le mois:")),Integer.parseInt(getString("Le jours:"))));
 				}
 		);
 	}
 	
+
 	private Menu gererEmployes(Ligue ligue)
 	{
-		Menu menu = new Menu("Gérer les employés de " + ligue.getNom(), "e");
+		Menu menu = new Menu("Gérer les employés de " + ligue.getNom(), "m");
 		menu.add(afficherEmployes(ligue));
+		menu.add(new List<>("Selectionner un employé", "s",
+				() -> new ArrayList<>(ligue.getEmployes()),
+				employeConsole.editerEmploye()
+				));
 		menu.add(ajouterEmploye(ligue));
-		menu.add(modifierEmploye(ligue));
-		menu.add(supprimerEmploye(ligue));
 		menu.addBack("q");
 		return menu;
 	}
+
 
 	private List<Employe> supprimerEmploye(final Ligue ligue)
 	{

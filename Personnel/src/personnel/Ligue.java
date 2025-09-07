@@ -1,6 +1,7 @@
 package personnel;
 
 import java.io.Serializable;
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.SortedSet;
 import java.util.TreeSet;
@@ -72,6 +73,10 @@ public class Ligue implements Serializable, Comparable<Ligue>
 		return administrateur;
 	}
 
+	public int getId()
+	{
+		return id;
+	}
 	/**
 	 * Fait de administrateur l'administrateur de la ligue.
 	 * Lève DroitsInsuffisants si l'administrateur n'est pas 
@@ -86,6 +91,21 @@ public class Ligue implements Serializable, Comparable<Ligue>
 		if (administrateur != root && administrateur.getLigue() != this)
 			throw new DroitsInsuffisants();
 		this.administrateur = administrateur;
+	}
+	
+	
+	
+	/*Enlever le droit d'administrateur si l'utilisateur
+	 * est administrateur
+	 * 
+	 * 
+	 * */
+	public void deleteAdministrateur(Employe administrateur)
+	{
+		Employe root = gestionPersonnel.getRoot();
+		if (administrateur != root && administrateur.getLigue().getAdministrateur() == administrateur)
+		
+		this.administrateur = null;
 	}
 
 	/**
@@ -108,9 +128,9 @@ public class Ligue implements Serializable, Comparable<Ligue>
 	 * @return l'employé créé. 
 	 */
 
-	public Employe addEmploye(String nom, String prenom, String mail, String password)
+	public Employe addEmploye(String nom, String prenom, String mail, String password,LocalDate arrive, LocalDate depart)
 	{
-		Employe employe = new Employe(this.gestionPersonnel, this, nom, prenom, mail, password);
+		Employe employe = new Employe(this.gestionPersonnel, id, this, nom, prenom, mail, password, arrive, depart);
 		employes.add(employe);
 		return employe;
 	}
