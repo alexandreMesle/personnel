@@ -1,6 +1,8 @@
 package personnel;
 
 import java.io.Serializable;
+
+import java.time.LocalDate;
 import java.util.Collections;
 import java.util.SortedSet;
 import java.util.TreeSet;
@@ -55,11 +57,23 @@ public class Ligue implements Serializable, Comparable<Ligue>
 	/**
 	 * Change le nom.
 	 * @param nom le nouveau nom de la ligue.
+	 * @throws SauvegardeImpossible 
 	 */
 
-	public void setNom(String nom)
+	public void setNom(String nom) throws SauvegardeImpossible
 	{
 		this.nom = nom;
+		gestionPersonnel.update(this);
+	}
+	
+	/**
+	 * Retourne l' id de la ligue.
+	 * @return l' id de la ligue.
+	 */
+	
+	public int getId()
+	{
+		return id;
 	}
 
 	/**
@@ -80,12 +94,13 @@ public class Ligue implements Serializable, Comparable<Ligue>
 	 * @param administrateur le nouvel administrateur de la ligue.
 	 */
 	
-	public void setAdministrateur(Employe administrateur)
+	public void setAdministrateur(Employe administrateur) throws SauvegardeImpossible
 	{
 		Employe root = gestionPersonnel.getRoot();
 		if (administrateur != root && administrateur.getLigue() != this)
 			throw new DroitsInsuffisants();
 		this.administrateur = administrateur;
+		gestionPersonnel.updateAdministrateur(this);
 	}
 
 	/**
@@ -106,13 +121,26 @@ public class Ligue implements Serializable, Comparable<Ligue>
 	 * @param mail l'adresse mail de l'employé.
 	 * @param password le password de l'employé.
 	 * @return l'employé créé. 
+	 * @throws DatesIncoherentesException 
+	 * @throws SauvegardeImpossible 
 	 */
 
-	public Employe addEmploye(String nom, String prenom, String mail, String password)
+	public Employe addEmploye(String nom, String prenom, String mail, String password,LocalDate dateArrivee, LocalDate dateDepart) throws DatesIncoherentesException, SauvegardeImpossible
 	{
-		Employe employe = new Employe(this.gestionPersonnel, this, nom, prenom, mail, password);
+		Employe employe = new Employe(this.gestionPersonnel, this, nom, prenom, mail, password, dateArrivee, dateDepart);
+		employe.setId(gestionPersonnel.insert(employe));
 		employes.add(employe);
 		return employe;
+	}
+	
+	public Employe addEmploye(GestionPersonnel gestionPersonnel, int id, String nom, String prenom,
+	        String mail, String password, LocalDate dateArrivee, LocalDate dateDepart)
+	        throws DatesIncoherentesException
+	{
+	    Employe employe = new Employe(gestionPersonnel, this, id, nom, prenom,
+	                                  mail, password, dateArrivee, dateDepart);
+	    employes.add(employe);
+	    return employe;
 	}
 	
 	void remove(Employe employe)
@@ -123,11 +151,16 @@ public class Ligue implements Serializable, Comparable<Ligue>
 	/**
 	 * Supprime la ligue, entraîne la suppression de tous les employés
 	 * de la ligue.
+	 * @throws SauvegardeImpossible 
 	 */
 	
-	public void remove()
+	public void remove() throws SauvegardeImpossible
 	{
+		for (Employe employe : new TreeSet<>(employes))
+	        employes.remove(employe);
+		
 		gestionPersonnel.remove(this);
+		gestionPersonnel.delete(this);
 	}
 	
 

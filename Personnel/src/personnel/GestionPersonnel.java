@@ -20,9 +20,9 @@ public class GestionPersonnel implements Serializable
 	private static final long serialVersionUID = -105283113987886425L;
 	private static GestionPersonnel gestionPersonnel = null;
 	private SortedSet<Ligue> ligues;
-	private Employe root = new Employe(this, null, "root", "", "", "toor");
+	private Employe root;
 	public final static int SERIALIZATION = 1, JDBC = 2, 
-			TYPE_PASSERELLE = SERIALIZATION;  
+			TYPE_PASSERELLE = JDBC;  
 	private static Passerelle passerelle = TYPE_PASSERELLE == JDBC ? new jdbc.JDBC() : new serialisation.Serialization();	
 	
 	/**
@@ -47,6 +47,7 @@ public class GestionPersonnel implements Serializable
 		if (gestionPersonnel != null)
 			throw new RuntimeException("Vous ne pouvez créer qu'une seuls instance de cet objet.");
 		ligues = new TreeSet<>();
+		root = addRoot("root", "toor");
 		gestionPersonnel = this;
 	}
 	
@@ -93,6 +94,26 @@ public class GestionPersonnel implements Serializable
 		ligues.add(ligue);
 		return ligue;
 	}
+	
+	public Employe addRoot(String nom, String password)
+	{
+	    try {
+	        root = new Employe(this, null, nom, "", "", password, null, null);
+	    } catch (DatesIncoherentesException e) {
+	        throw new AssertionError("Ne devrait jamais arriver car les dates sont null", e);
+	    }
+	    return root;
+	}
+	
+	public Employe addRoot(int id, String nom, String password)
+	{
+	    try {
+	        root = new Employe(this, null, id, nom, "", "", password, null, null);
+	    } catch (DatesIncoherentesException e) {
+	        throw new AssertionError("Ne devrait jamais arriver car les dates sont null", e);
+	    }
+	    return root;
+	}
 
 	void remove(Ligue ligue)
 	{
@@ -103,6 +124,36 @@ public class GestionPersonnel implements Serializable
 	{
 		return passerelle.insert(ligue);
 	}
+	
+	void update(Ligue ligue) throws SauvegardeImpossible
+	{
+		passerelle.update(ligue);
+	}
+	
+	void updateAdministrateur(Ligue ligue) throws SauvegardeImpossible
+	{
+		passerelle.updateAdministrateur(ligue);
+	}
+	
+	void delete(Ligue ligue) throws SauvegardeImpossible
+	{
+	    passerelle.delete(ligue);
+	}
+	
+	int insert(Employe employe) throws SauvegardeImpossible
+	{
+	    return passerelle.insert(employe);
+	}
+	
+	void update(Employe employe) throws SauvegardeImpossible
+	{
+		passerelle.update(employe);
+	}
+	
+	void delete(Employe employe) throws SauvegardeImpossible
+	{
+	    passerelle.delete(employe);
+	}
 
 	/**
 	 * Retourne le root (super-utilisateur).
@@ -112,5 +163,29 @@ public class GestionPersonnel implements Serializable
 	public Employe getRoot()
 	{
 		return root;
+	}
+
+	/**
+	 * Authentifie un employé à partir d'un identifiant et d'un mot de passe
+	 * en clair. L'identifiant est soit le nom du root, soit le mail d'un
+	 * employé d'une ligue. Utilisé par l'écran de connexion Swing (la
+	 * version console ne vérifiait, elle, que le mot de passe du root).
+	 * @param identifiant le nom du root, ou le mail de l'employé.
+	 * @param motDePasse le mot de passe en clair saisi par l'utilisateur.
+	 * @return l'employé authentifié, ou null si l'identifiant ou le mot de
+	 * passe est incorrect.
+	 */
+	
+	public Employe authentifier(String identifiant, String motDePasse)
+	{
+		if (identifiant.equals(root.getNom()) && root.checkPassword(motDePasse))
+			return root;
+
+		for (Ligue ligue : ligues)
+			for (Employe employe : ligue.getEmployes())
+				if (identifiant.equals(employe.getMail()) && employe.checkPassword(motDePasse))
+					return employe;
+
+		return null;
 	}
 }
